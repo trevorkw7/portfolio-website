@@ -333,12 +333,25 @@ html:has(.pg-root) {
   border-top: 1px solid var(--pg-rule);
 }
 .pg-sheetrow {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 8px 24px;
   padding: 16px 0;
   border-bottom: 1px solid #101828;
+}
+/* The light table under the strip being looked at: barely there. */
+.pg-sheetrow::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--pg-pad) * -1);
+  z-index: -1;
+  background: radial-gradient(ellipse 70% 120% at 55% 50%, rgba(255, 255, 255, 0.05), transparent 75%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
 }
 .pg-sheet-title {
   display: flex;
@@ -356,6 +369,7 @@ html:has(.pg-root) {
   color: var(--pg-accent);
 }
 .pg-strip {
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -373,9 +387,24 @@ html:has(.pg-root) {
   border: 0;
   background: #070707;
   cursor: zoom-in;
-  outline: 1px solid transparent;
+  position: relative;
+  isolation: isolate;
   outline-offset: 3px;
-  transition: opacity 0.35s ease, outline-color 0.25s ease, transform 0.15s ease;
+  transition: opacity 0.4s ease, filter 0.4s ease, transform 0.15s ease;
+}
+/* A frame that is looked at lights the sheet around it in its own colours:
+   a blurred copy of the picture sits behind it and shows in the gaps. */
+.pg-thumb::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+  filter: blur(16px) saturate(1.6) brightness(1.5);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
 }
 .pg-thumb img {
   display: block;
@@ -472,14 +501,39 @@ html:has(.pg-root) {
 
 /* Pointer-only touches: nothing here should stick after a tap. */
 @media (hover: hover) {
+  /* The contact sheet is lit by attention. The frame under the pointer
+     glows; the light falls off along its strip and across the strips
+     above and below; the rest of the sheet goes dark. */
+  .pg-sheetrow:hover .pg-thumb::before {
+    background-image: var(--g);
+  }
   .pg-thumb:hover {
-    outline-color: var(--pg-accent);
+    z-index: -1; /* under its neighbours, so the glow fills the gaps and not their pictures */
+    filter: brightness(1.08);
+  }
+  .pg-thumb:hover::before {
+    opacity: 1;
+  }
+  .pg-sheetrow:hover::before {
+    opacity: 1;
   }
   .pg-sheet:hover .pg-sheetrow:not(:hover) .pg-dim {
-    opacity: 0.35;
+    opacity: 0.24;
+  }
+  .pg-sheet .pg-sheetrow:hover + .pg-sheetrow .pg-dim,
+  .pg-sheet .pg-sheetrow:has(+ .pg-sheetrow:hover) .pg-dim {
+    opacity: 0.5;
   }
   .pg-strip:hover .pg-thumb:not(:hover) {
-    opacity: 0.6;
+    opacity: 0.5;
+  }
+  .pg-strip .pg-thumb:hover + .pg-thumb,
+  .pg-strip .pg-thumb:has(+ .pg-thumb:hover) {
+    opacity: 0.88;
+  }
+  .pg-strip .pg-thumb:hover + .pg-thumb + .pg-thumb,
+  .pg-strip .pg-thumb:has(+ .pg-thumb + .pg-thumb:hover) {
+    opacity: 0.68;
   }
   .pg-row:hover .pg-frame:not(:hover) img {
     opacity: 0.5;

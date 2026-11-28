@@ -364,6 +364,8 @@ function Sheet({ shelf, go, open }: { shelf: Shelf; go: (i: number) => void; ope
                     key={p.id}
                     type="button"
                     className="pg-thumb"
+                    // The frame's own picture, for the light it throws when looked at.
+                    style={{ "--g": `url(${file(p, 160)})` } as React.CSSProperties}
                     onClick={(e) => open(photos, at, shelf.days ? s.title : shelf.label(i), e.currentTarget)}
                   >
                     <img

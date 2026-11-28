@@ -9,13 +9,13 @@ import "../photography.css";
 const frames = days.reduce((n, s) => n + 1 + s.rows.flat().length, 0);
 
 export const metadata: Metadata = {
-  title: "Days · Photographs | Trevor Kwan",
-  description: `${frames} photographs by Trevor Kwan from ordinary days in ${days.length} places, kept in the order they happened.`,
+  title: "Diary · Photographs | Trevor Kwan",
+  description: `${frames} photographs by Trevor Kwan from ordinary days, kept as a diary by place and date.`,
 };
 
 export const viewport: Viewport = { themeColor: "#000000" };
 
-export default function Days() {
+export default function Diary() {
   // The diary: the same page as the series, with places and dates for chapters.
   return (
     <div data-theme="dark" className="pg-root font-sans">

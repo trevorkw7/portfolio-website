@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
     return [
       // Until there is a second write-up, /research/ goes straight to the first.
       { source: "/research", destination: `${WRITEUP}/`, permanent: false },
+      // The diary was first published as "days"; keep the old address working.
+      { source: "/photography/days", destination: "/photography/diary/", permanent: false },
     ];
   },
   async rewrites() {

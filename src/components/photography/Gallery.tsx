@@ -14,9 +14,9 @@ const INSTAGRAM = "https://www.instagram.com/tk7.photo/";
 
 /** The page has two sections: the themed series, and a diary by place and date. */
 export type Section = "series" | "days";
-const SECTIONS: { id: Section; href: string }[] = [
-  { id: "series", href: "/photography/" },
-  { id: "days", href: "/photography/days/" },
+const SECTIONS: { id: Section; name: string; href: string }[] = [
+  { id: "series", name: "series", href: "/photography/" },
+  { id: "days", name: "diary", href: "/photography/diary/" },
 ];
 
 type Size = 160 | 800 | 1800;
@@ -135,7 +135,7 @@ export function Gallery({ section, items }: { section: Section; items: Series[] 
 
   return (
     <main className="pg">
-      <h1 className="sr-only">{shelf.days ? "Photographs: days" : "Photographs"}</h1>
+      <h1 className="sr-only">{shelf.days ? "Photographs: diary" : "Photographs"}</h1>
 
       <nav className="pg-wrap pg-sections" aria-label="Sections">
         {SECTIONS.map((sec) => (
@@ -146,7 +146,7 @@ export function Gallery({ section, items }: { section: Section; items: Series[] 
             data-on={sec.id === section}
             aria-current={sec.id === section ? "page" : undefined}
           >
-            {sec.id}
+            {sec.name}
           </Link>
         ))}
       </nav>

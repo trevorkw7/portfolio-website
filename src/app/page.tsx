@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import React, { useRef } from "react";
 
 import { AnimatedBackground, MouseTrail } from "@/components/animations";
@@ -59,9 +58,9 @@ export default function Home() {
               robotics researcher
             </a>
             {" · "}
-            <Link href="/photography/" className="hero-link">
+            <a href="/photography/" className="hero-link">
               photographer
-            </Link>
+            </a>
           </p>
           <button
             type="button"

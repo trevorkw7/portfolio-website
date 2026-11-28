@@ -71,3 +71,15 @@ html { scroll-padding-top: calc(var(--bar-h) + 26px); }
   .paper-shell { width: min(calc(100% - 2 * var(--bar-pad)), 1104px); margin-top: 28px; }
   .toc-rail { top: calc(var(--bar-h) + 28px); }
 }
+
+/* Moving between sections: the bar stays put and the page cross-fades under
+   it. The other half of this is in src/app/globals.css. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; types: section; }
+}
+.site-bar { view-transition-name: site-nav; }
+html:active-view-transition-type(section)::view-transition-old(root),
+html:active-view-transition-type(section)::view-transition-new(root),
+html:active-view-transition-type(section)::view-transition-group(site-nav) {
+  animation-duration: .32s; animation-timing-function: ease;
+}

@@ -143,3 +143,30 @@ html[data-theme="light"] .bokeh-set.is-dark {
     text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   }
 }
+
+/* Moving between sections. Going from one page of the site to another, the
+   browser keeps the top bar where it is and cross-fades the page under it,
+   so the bar never blinks out and back. Browsers without cross-document view
+   transitions simply load the page. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+    types: section;
+  }
+}
+.site-nav {
+  view-transition-name: site-nav;
+}
+html:active-view-transition-type(section)::view-transition-old(root),
+html:active-view-transition-type(section)::view-transition-new(root),
+html:active-view-transition-type(section)::view-transition-group(site-nav) {
+  animation-duration: 0.32s;
+  animation-timing-function: ease;
+}
+/* Arriving deep in the home page: the bar is there from the first frame. */
+html[data-deep] .site-nav {
+  --tw-translate-y: 0px;
+  opacity: 1;
+  pointer-events: auto;
+  transition: none;
+}

@@ -27,7 +27,9 @@ export const viewport: Viewport = {
 // Runs before first paint: pick the saved theme (or the system one) and put it
 // on <html>, so every colour is right in the very first frame. All theme
 // styling is CSS keyed on data-theme; nothing waits for React to hydrate.
-const themeScript = `try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}`;
+// The same script notes an arrival deep in the home page (/#about), so the
+// top bar is already in place in that first frame instead of sliding in.
+const themeScript = `try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}try{if(location.pathname==='/'&&location.hash.length>1&&location.hash!=='#top')document.documentElement.dataset.deep='1'}catch(e){}`;
 
 export default function RootLayout({
   children,

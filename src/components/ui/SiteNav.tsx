@@ -12,17 +12,19 @@ type Props = {
   home?: string;
   /** The page this nav is on, if it is one of the links. */
   current?: "photographs";
-  /** Line the bar up with a wide page instead of the reading column. */
-  wide?: boolean;
 };
 
 /**
- * Slim top bar. On the home page it stays out of the hero and slides in once
- * the visitor has scrolled past it; on other pages it is pinned. The wordmark
- * matches the hero's lowercase serif and is repeated in the research
- * write-ups' masthead, so the differently styled surfaces share one identity.
+ * The site's top bar. It is the same bar on every section: one height, one
+ * column, the wordmark at the left and the same four links at the right, the
+ * current section marked by a hairline in the text's own colour. Only the
+ * surface changes with the page it sits on. On the home page it stays out of
+ * the hero and slides in once the visitor has scrolled past it; elsewhere it
+ * is pinned. The research write-ups are static HTML and draw the identical
+ * bar themselves (public/research/llm-robot-interface/sitebar.css); keep the
+ * two in step.
  */
-export function SiteNav({ pinned = false, home = "", current, wide = false }: Props) {
+export function SiteNav({ pinned = false, home = "", current }: Props) {
   const [scrolled, setScrolled] = useState(false);
   const visible = pinned || scrolled;
 
@@ -42,9 +44,7 @@ export function SiteNav({ pinned = false, home = "", current, wide = false }: Pr
     'bg-white/85 border-gray-200 text-gray-600 dark:bg-black/80 dark:border-gray-800 dark:text-gray-300';
   const wordmark = 'text-gray-900 dark:text-white';
   const hover = 'hover:text-gray-900 dark:hover:text-white';
-  const column = wide
-    ? "max-w-[1200px] px-[clamp(20px,5vw,48px)]"
-    : "max-w-[95%] sm:max-w-2xl md:max-w-3xl px-3 sm:px-6 md:px-8";
+  const column = "max-w-[1200px] px-[clamp(20px,5vw,48px)]";
   const tab = visible ? 0 : -1;
 
   return (
@@ -90,7 +90,7 @@ export function SiteNav({ pinned = false, home = "", current, wide = false }: Pr
             aria-current={current === "photographs" ? "page" : undefined}
             className={`transition-colors ${hover} ${
               current === "photographs"
-                ? `${wordmark} underline underline-offset-[6px] decoration-1 decoration-[#e5533a]`
+                ? `${wordmark} underline underline-offset-[6px] decoration-1 decoration-current`
                 : ""
             }`}
           >

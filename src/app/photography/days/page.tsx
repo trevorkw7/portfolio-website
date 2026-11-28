@@ -19,7 +19,7 @@ export default function Days() {
   // The diary: the same page as the series, with places and dates for chapters.
   return (
     <div data-theme="dark" className="pg-root font-sans">
-      <SiteNav pinned wide home="/" current="photographs" />
+      <SiteNav pinned home="/" current="photographs" />
       <Gallery section="days" items={days} />
     </div>
   );

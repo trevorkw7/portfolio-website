@@ -20,7 +20,7 @@ export default function Photography() {
   // the shared nav, even when the visitor has the rest of the site on light.
   return (
     <div data-theme="dark" className="pg-root font-sans">
-      <SiteNav pinned wide home="/" current="photographs" />
+      <SiteNav pinned home="/" current="photographs" />
       <Gallery section="series" items={series} />
     </div>
   );

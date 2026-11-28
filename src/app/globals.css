@@ -123,3 +123,23 @@ html[data-theme="light"] .bokeh-set.is-dark {
   transform: scale(0.95);
   box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
 }
+
+/* The hero's three words are links. At rest they are plain text; a hairline
+   in the text's own colour appears on hover or keyboard focus. A touch screen
+   has no hover, so there the hairline is always present, faintly. */
+.hero-link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.2s ease;
+}
+.hero-link:hover,
+.hero-link:focus-visible {
+  text-decoration-color: currentColor;
+}
+@media (hover: none) {
+  .hero-link {
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+}

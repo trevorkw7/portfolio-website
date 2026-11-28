@@ -1,0 +1,73 @@
+/* The site's top bar, as it appears on every section of trevorkwan.me:
+   the same height, the same column, the same four links in the same place.
+   Only the paper and the typeface belong to this section. The React half of
+   the site draws the identical bar in src/components/ui/SiteNav.tsx. */
+:root { --bar-pad: clamp(20px, 5vw, 48px); --bar-h: 48px; }
+html { scroll-padding-top: calc(var(--bar-h) + 26px); }
+
+.site-bar {
+  position: sticky; top: 0; z-index: 40;
+  background: color-mix(in srgb, var(--paper) 85%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--rule);
+}
+.site-bar-in {
+  max-width: 1200px; margin: 0 auto; padding: 0 var(--bar-pad);
+  height: var(--bar-h);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.site-bar-mark {
+  font: 400 18px/1 ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+  letter-spacing: .1em; text-transform: lowercase; white-space: nowrap;
+  color: var(--ink); text-decoration: none;
+}
+.site-bar-links {
+  display: flex; align-items: center; gap: 10px; white-space: nowrap;
+  font: 400 12.5px/1.5 var(--sans);
+}
+.site-bar-links a {
+  color: var(--muted); text-decoration: underline; text-decoration-color: transparent;
+  text-decoration-thickness: 1px; text-underline-offset: 6px;
+  transition: color .15s ease, text-decoration-color .15s ease;
+}
+.site-bar-links a:hover { color: var(--ink); }
+.site-bar-links a[aria-current] { color: var(--ink); text-decoration-color: currentColor; }
+.site-bar-mark:focus-visible, .site-bar-links a:focus-visible, .sub-nav a:focus-visible {
+  outline: 2px solid var(--forest); outline-offset: 3px;
+}
+.sb-long { display: none; }
+@media (min-width: 640px) {
+  .site-bar-in { gap: 16px; }
+  .site-bar-links { gap: 24px; font-size: 14px; }
+  .sb-short { display: none; }
+  .sb-long { display: inline; }
+}
+
+/* This section's own pages: one quiet row under the bar, the same kind of
+   row the photographs page uses for its two halves. */
+.sub-nav-in {
+  max-width: 1200px; margin: 0 auto; padding: 12px var(--bar-pad) 0;
+  display: flex; flex-wrap: wrap; gap: 0 18px;
+}
+.sub-nav a {
+  display: inline-flex; align-items: center; min-height: 44px;
+  font: 400 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); text-decoration: underline; text-decoration-color: transparent;
+  text-decoration-thickness: 1px; text-underline-offset: 6px;
+  transition: color .3s ease, text-decoration-color .3s ease;
+}
+.sub-nav a:hover { color: var(--ink); }
+.sub-nav a[aria-current="page"] { color: var(--ink); text-decoration-color: var(--forest); }
+@media (min-width: 640px) {
+  .sub-nav-in { padding-top: 28px; gap: 0 28px; }
+  .sub-nav a { font-size: 12px; letter-spacing: .12em; }
+}
+
+/* The article sits in the bar's column, so the wordmark and the text share
+   a left edge; the progress line rides on top of the bar; the contents rail
+   stops below it. */
+.read-progress { z-index: 50; }
+@media (min-width: 1061px) {
+  .paper-shell { width: min(calc(100% - 2 * var(--bar-pad)), 1104px); margin-top: 28px; }
+  .toc-rail { top: calc(var(--bar-h) + 28px); }
+}

@@ -24,6 +24,18 @@ export default function Home() {
   // JavaScript before it can be seen.
   const ink = "text-gray-900 dark:text-white";
 
+  // Leaving the hero for a section: fade the trail, then glide there, as the
+  // enter button does. The href stays, so the link works without JavaScript.
+  const toSection = (id: string) => (e: React.MouseEvent) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    window.clearMouseTrail?.();
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+    history.replaceState(null, "", `#${id}`);
+  };
+
   return (
     <div className={`font-sans ${ink}`}>
       <LivingFavicon />
@@ -37,11 +49,17 @@ export default function Home() {
             trevor kwan
           </h1>
           <p className="fade-in mt-4 text-lg drop-shadow-sm" style={{ animationDelay: "0.2s" }}>
-            software engineer · robotics researcher ·{" "}
-            <Link
-              href="/photography/"
-              className="underline underline-offset-[6px] decoration-1 decoration-[#e5533a] transition-opacity hover:opacity-80"
-            >
+            {/* The three words are the three places the site goes, the same as
+                the nav. Plain at rest; the rule appears on hover or focus. */}
+            <a href="#experience" className="hero-link" onClick={toSection("experience")}>
+              software engineer
+            </a>
+            {" · "}
+            <a href="#research" className="hero-link" onClick={toSection("research")}>
+              robotics researcher
+            </a>
+            {" · "}
+            <Link href="/photography/" className="hero-link">
               photographer
             </Link>
           </p>

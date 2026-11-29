@@ -84,7 +84,7 @@ export function SiteNav({ pinned = false, home = "", current }: Props) {
       aria-label="Site"
       aria-hidden={!visible}
       className={`site-nav fixed top-0 inset-x-0 z-40 border-b backdrop-blur-md transition-all duration-300 ${surface} ${
-        visible ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0 pointer-events-none"
+        visible ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0 pointer-events-none invisible"
       }`}
     >
       <div className={`${column} mx-auto h-12 flex items-center justify-between gap-3 sm:gap-4`}>

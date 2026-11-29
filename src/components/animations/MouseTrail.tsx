@@ -2,35 +2,43 @@
 
 import { useEffect, useRef } from "react";
 
+import { Figure, ink, type Rect } from "./scribble";
+
 /*
- * The hero's scribble trail. Same behaviour as before: idle, it draws a new
- * straight stroke to a random point near the centre every 600ms; with a
- * mouse, it follows the cursor in strokes of at least 45px; it fades away
- * every 10s, after a long mouse session, on theme change and when "enter" is
- * pressed.
+ * The hero's scribble.
  *
- * What changed is how it does it:
- * - The canvas lives inside the hero and scrolls with it, instead of a
- *   fixed, full-viewport layer over the whole page.
- * - It is sized to the hero with a ResizeObserver and scaled for the screen's
- *   pixel density, so lines are crisp on retina, and it is not wiped and
- *   reallocated when a phone's address bar shows or hides.
- * - One timer drives it, instead of a new two-second timer per mouse event.
- * - Fades run on animation frames, not interval timers.
- * - It stops completely while the hero is off screen or the tab is hidden.
+ * Left alone, a pen draws: one unbroken hairline that wanders beside the
+ * name for a few seconds, rests, fades, and begins again somewhere else as
+ * something else (the pen itself is in ./scribble). With a mouse, the line
+ * follows the cursor instead, in straight strokes of at least 45px, as it
+ * always has. It fades when "enter" is pressed and on a theme change.
+ *
+ * How it is put on the screen:
+ * - The canvas is one pixel per CSS pixel and the line is not antialiased,
+ *   so the screen scales it up into a stepped, plotter-like grain.
+ * - The finished part of the line is redrawn every frame on a slow swell, so
+ *   it sways, and that grain crawls with it. Thirty frames a second: the
+ *   motion is slow, and it halves the work.
+ * - Only the rectangle the line occupies is cleared and repainted.
+ * - Fading is the canvas's opacity, which costs nothing to animate.
+ * - It stops completely while the hero is off screen or the tab is hidden,
+ *   and it does not draw by itself for anyone who prefers reduced motion.
  */
 
-type Seg = { x1: number; y1: number; x2: number; y2: number };
-
-const LINE_WIDTH = 0.8;
-const MIN_LENGTH = 45;
-const AUTO_MS = 600;
-const RETRY_MS = 100;
+const MIN_LENGTH = 45; // px, mouse strokes
 const START_DELAY_MS = 3000;
+const REST_MS = 1300; // blank paper between figures
+const HOLD_MS = 2600; // a finished figure stays this long
 const IDLE_AFTER_MOUSE_MS = 2000;
-const AUTO_CLEAR_MS = 10000;
+const LONG_SESSION_MS = 10000;
 const FADE_MS = 450;
+const SLOW_FADE_MS = 900;
 const FAST_FADE_MS = 160;
+const FRAME_MS = 1000 / 30;
+const SWAY = 2.6; // px
+const REACH = 0.47; // see ink(): below 0.5, near-level strokes break into dashes
+const INK_DARK = 0xffeeeeee; // on the dark theme (ABGR)
+const INK_LIGHT = 0xff333333;
 
 interface MouseTrailProps {
   mode: "dark" | "light";
@@ -48,7 +56,7 @@ export function MouseTrail({ mode }: MouseTrailProps) {
   const restartRef = useRef<(delay: number) => void>(() => {});
   const fadeRef = useRef<(ms: number, after?: () => void) => void>(() => {});
 
-  // Theme change: fade the current strokes, then start again in the new colour.
+  // Theme change: fade the current line, then start again in the new colour.
   useEffect(() => {
     if (modeRef.current === mode) return;
     modeRef.current = mode;
@@ -61,126 +69,199 @@ export function MouseTrail({ mode }: MouseTrailProps) {
     if (!canvas || !ctx) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const amp = reduced ? 0 : SWAY;
     let w = 0;
     let h = 0;
-    let segs: Seg[] = [];
-    let alpha = 1;
+    let image: ImageData | null = null;
+    let pixels: Uint32Array | null = null;
+    const box = new Int32Array(4);
+    const painted = new Int32Array([0, 0, -1, -1]); // what is on the canvas now
+
+    let figure: Figure | null = null; // the pen's line
+    let drawing = false; // the pen is still moving
+    let handX: number[] = []; // the mouse's line; NaN lifts the pen
+    let handY: number[] = [];
     let prev: { x: number; y: number } | null = null;
+
     let timer = 0;
-    let fadeFrame = 0;
+    let frame = 0;
+    let lastFrame = 0;
     let visible = true;
     let mouseActive = false;
     let lastMouse = 0;
     let mouseSince = 0;
-    let lastClear = performance.now();
+    let fade: { from: number; start: number; ms: number; after?: () => void } | null = null;
 
-    const color = () => (modeRef.current === "dark" ? "238,238,238" : "51,51,51");
+    const hasLine = () => handX.length > 0 || (figure !== null && figure.xs.length > 1);
 
-    const redraw = () => {
-      ctx.clearRect(0, 0, w, h);
-      if (!segs.length || alpha <= 0) return;
-      ctx.strokeStyle = `rgba(${color()},${alpha})`;
-      ctx.lineWidth = LINE_WIDTH;
-      ctx.lineCap = "butt";
-      ctx.beginPath();
-      for (const s of segs) {
-        ctx.moveTo(s.x1, s.y1);
-        ctx.lineTo(s.x2, s.y2);
+    const paint = (seconds: number) => {
+      if (!image || !pixels) return;
+      // Wipe what was painted last time, ink the line where it is now, and
+      // send the canvas the one rectangle that covers both.
+      let x0 = painted[0];
+      let y0 = painted[1];
+      let x1 = painted[2];
+      let y1 = painted[3];
+      let y = 0;
+      for (y = y0; y <= y1; y++) pixels.fill(0, y * w + x0, y * w + x1 + 1);
+      painted[2] = -1;
+      const color = modeRef.current === "dark" ? INK_DARK : INK_LIGHT;
+      const lines: [number[], number[]][] = [];
+      if (figure) lines.push([figure.xs, figure.ys]);
+      if (handX.length) lines.push([handX, handY]);
+      for (const [xs, ys] of lines) {
+        ink(pixels, w, h, xs, ys, xs.length, seconds, amp, color, REACH, box);
+        if (box[2] < box[0]) continue;
+        if (painted[2] < 0) painted.set(box);
+        else {
+          painted[0] = Math.min(painted[0], box[0]);
+          painted[1] = Math.min(painted[1], box[1]);
+          painted[2] = Math.max(painted[2], box[2]);
+          painted[3] = Math.max(painted[3], box[3]);
+        }
       }
-      ctx.stroke();
+      if (painted[2] >= 0) {
+        if (x1 < 0) {
+          x0 = painted[0];
+          y0 = painted[1];
+          x1 = painted[2];
+          y1 = painted[3];
+        } else {
+          x0 = Math.min(x0, painted[0]);
+          y0 = Math.min(y0, painted[1]);
+          x1 = Math.max(x1, painted[2]);
+          y1 = Math.max(y1, painted[3]);
+        }
+      }
+      if (x1 >= x0) ctx.putImageData(image, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     };
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const nw = Math.round(rect.width);
-      const nh = Math.round(rect.height);
-      if (nw === w && nh === h && canvas.width === Math.round(nw * dpr)) return;
-      w = nw;
-      h = nh;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      redraw();
-    };
-
-    // Try to add a stroke from the previous point to (x, y).
-    const stroke = (x: number, y: number): boolean => {
-      if (!prev) {
-        prev = { x, y };
-        return false;
-      }
-      if (Math.hypot(x - prev.x, y - prev.y) <= MIN_LENGTH) return false;
-      segs.push({ x1: prev.x, y1: prev.y, x2: x, y2: y });
-      prev = { x, y };
-      if (alpha < 1) alpha = 1;
-      redraw();
-      return true;
+    const stopLoop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
     };
 
     const clearNow = () => {
-      cancelAnimationFrame(fadeFrame);
-      fadeFrame = 0;
-      segs = [];
+      stopLoop();
+      figure = null;
+      drawing = false;
+      handX = [];
+      handY = [];
       prev = null;
-      alpha = 1;
-      ctx.clearRect(0, 0, w, h);
+      fade = null;
+      paint(0);
+      canvas.style.opacity = "1";
     };
 
-    const fade = (ms: number, after?: () => void) => {
-      if (!segs.length) {
+    const step = (now: number) => {
+      frame = requestAnimationFrame(step);
+      if (now - lastFrame < FRAME_MS - 4) return;
+      const dt = Math.min(0.1, (now - lastFrame) / 1000);
+      lastFrame = now;
+
+      if (drawing && figure) {
+        figure.advance(dt);
+        if (figure.done) {
+          drawing = false;
+          schedule(HOLD_MS);
+        }
+      }
+      if (fade) {
+        const left = fade.from * (1 - (now - fade.start) / fade.ms);
+        if (left <= 0) {
+          const after = fade.after;
+          clearNow();
+          after?.();
+          return;
+        }
+        canvas.style.opacity = left.toFixed(3);
+      }
+      paint(now / 1000);
+    };
+
+    const startLoop = () => {
+      if (frame || reduced) return;
+      lastFrame = performance.now();
+      frame = requestAnimationFrame(step);
+    };
+
+    const fadeOut = (ms: number, after?: () => void) => {
+      window.clearTimeout(timer);
+      timer = 0;
+      drawing = false;
+      if (!hasLine() || reduced) {
         clearNow();
         after?.();
         return;
       }
-      cancelAnimationFrame(fadeFrame);
-      const start = performance.now();
-      const from = alpha;
-      const step = (t: number) => {
-        alpha = Math.max(0, from * (1 - (t - start) / ms));
-        redraw();
-        if (alpha > 0) {
-          fadeFrame = requestAnimationFrame(step);
-        } else {
-          clearNow();
-          after?.();
-        }
-      };
-      fadeFrame = requestAnimationFrame(step);
+      fade = { from: Number(canvas.style.opacity || 1), start: performance.now(), ms, after };
+      startLoop();
     };
-    fadeRef.current = fade;
+    fadeRef.current = fadeOut;
+
+    // Where the words are, so the pen can keep mostly clear of them.
+    const quiet = (): Rect[] => {
+      const frameRect = canvas.getBoundingClientRect();
+      const out: Rect[] = [];
+      canvas.parentElement?.querySelectorAll("[data-scribble-quiet]").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width) out.push({ x: r.left - frameRect.left - 12, y: r.top - frameRect.top - 10, w: r.width + 24, h: r.height + 20 });
+      });
+      return out;
+    };
+
+    const begin = () => {
+      if (!visible || reduced || mouseActive || !w || !h) return;
+      clearNow();
+      figure = new Figure((Math.random() * 4294967296) >>> 0, { w, h, quiet: quiet() });
+      drawing = true;
+      startLoop();
+    };
+
+    // The single timer. What it means depends on where things stand: the
+    // mouse may have stopped, a finished figure may have been looked at long
+    // enough, or the paper is blank and it is time to draw.
+    const tick = () => {
+      timer = 0;
+      const now = performance.now();
+      if (fade) return;
+      if (mouseActive) {
+        if (now - lastMouse < IDLE_AFTER_MOUSE_MS) return schedule(IDLE_AFTER_MOUSE_MS - (now - lastMouse));
+        mouseActive = false;
+        return fadeOut(now - mouseSince >= LONG_SESSION_MS ? FADE_MS : SLOW_FADE_MS, () => schedule(REST_MS));
+      }
+      if (hasLine()) return fadeOut(SLOW_FADE_MS, () => schedule(REST_MS));
+      begin();
+    };
 
     const schedule = (delay: number) => {
       window.clearTimeout(timer);
+      timer = 0;
       if (!visible || reduced) return;
       timer = window.setTimeout(tick, delay);
     };
     restartRef.current = schedule;
 
-    // The single timer: auto-draws when idle, notices when the mouse stops.
-    const tick = () => {
-      timer = 0;
-      const now = performance.now();
-      if (fadeFrame) return schedule(RETRY_MS * 5);
-
-      if (mouseActive) {
-        if (now - lastMouse < IDLE_AFTER_MOUSE_MS) return schedule(IDLE_AFTER_MOUSE_MS - (now - lastMouse));
-        mouseActive = false;
-        if (now - mouseSince >= AUTO_CLEAR_MS) {
-          lastClear = now;
-          return fade(FADE_MS, () => schedule(1000));
-        }
-        return schedule(1000);
+    // Try to add a mouse stroke from the previous point to (x, y).
+    const stroke = (x: number, y: number) => {
+      if (!prev) {
+        prev = { x, y };
+        return;
       }
-
-      if (now - lastClear >= AUTO_CLEAR_MS && segs.length) {
-        lastClear = now;
-        return fade(FADE_MS, () => schedule(1000));
+      if (Math.hypot(x - prev.x, y - prev.y) <= MIN_LENGTH) return;
+      if (!handX.length || handX[handX.length - 1] !== handX[handX.length - 1]) {
+        handX.push(prev.x);
+        handY.push(prev.y);
       }
-
-      const x = w / 2 + (Math.random() - 0.5) * (w / 2);
-      const y = h / 2 + (Math.random() - 0.5) * (h / 2);
-      schedule(stroke(x, y) ? AUTO_MS : RETRY_MS);
+      handX.push(x);
+      handY.push(y);
+      prev = { x, y };
+      if (fade) {
+        fade = null;
+        canvas.style.opacity = "1";
+      }
+      if (reduced) paint(0);
+      else startLoop();
     };
 
     const onMove = (e: PointerEvent) => {
@@ -191,26 +272,54 @@ export function MouseTrail({ mode }: MouseTrailProps) {
       if (y < 0 || y > h) return;
       const now = performance.now();
       if (!mouseActive) {
+        // The pen puts down where it is; whatever it drew stays on the paper.
         mouseActive = true;
         mouseSince = now;
+        if (fade) clearNow(); // a figure already on its way out goes at once
+        drawing = false;
+        prev = null;
+        if (handX.length) {
+          handX.push(NaN);
+          handY.push(NaN);
+        }
+        window.clearTimeout(timer);
+        timer = 0;
       }
       lastMouse = now;
       stroke(x, y);
       // One pending check for "mouse has stopped", not one timer per event.
-      if (!timer) schedule(IDLE_AFTER_MOUSE_MS);
+      if (!timer && !reduced) timer = window.setTimeout(tick, IDLE_AFTER_MOUSE_MS);
+    };
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const nw = Math.round(rect.width);
+      const nh = Math.round(rect.height);
+      if (!nw || !nh || (nw === w && nh === h)) return;
+      const reflow = nw !== w && w !== 0;
+      w = nw;
+      h = nh;
+      canvas.width = w;
+      canvas.height = h;
+      image = ctx.createImageData(w, h);
+      pixels = new Uint32Array(image.data.buffer);
+      painted[2] = -1;
+      // A new width moves the words, so what was drawn no longer fits them.
+      if (reflow) {
+        clearNow();
+        schedule(REST_MS);
+      } else if (hasLine()) paint(performance.now() / 1000);
     };
 
     const setVisible = (v: boolean) => {
       if (v === visible) return;
       visible = v;
+      window.clearTimeout(timer);
+      timer = 0;
       if (!v) {
-        window.clearTimeout(timer);
-        timer = 0;
+        mouseActive = false;
         clearNow();
-      } else {
-        lastClear = performance.now();
-        schedule(1000);
-      }
+      } else schedule(1000);
     };
 
     const ro = new ResizeObserver(resize);
@@ -220,7 +329,7 @@ export function MouseTrail({ mode }: MouseTrailProps) {
     const onVis = () => setVisible(document.visibilityState === "visible");
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("pointermove", onMove, { passive: true });
-    window.clearMouseTrail = () => fade(FADE_MS);
+    window.clearMouseTrail = () => fadeOut(FADE_MS, () => schedule(REST_MS));
 
     resize();
     schedule(START_DELAY_MS);
@@ -231,7 +340,7 @@ export function MouseTrail({ mode }: MouseTrailProps) {
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pointermove", onMove);
       window.clearTimeout(timer);
-      cancelAnimationFrame(fadeFrame);
+      cancelAnimationFrame(frame);
       delete window.clearMouseTrail;
     };
   }, []);

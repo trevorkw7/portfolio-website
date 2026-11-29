@@ -163,6 +163,7 @@ html:active-view-transition-type(section)::view-transition-group(site-nav) {
 html[data-deep] .site-nav {
   --tw-translate-y: 0px;
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
   transition: none;
 }

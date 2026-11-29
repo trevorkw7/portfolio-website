@@ -51,13 +51,20 @@ function blurredDisc(d: number, r: number, sigma: number): number {
 }
 
 /*
- * The circles were sized for a desktop hero. On a phone the same eight, each
- * wider than the screen, piled into one flat wash and the dark ground was
- * gone. So they shrink with the hero's width, down to half size, and a phone
- * gets the same picture as a desktop: separate soft lights on a dark field.
+ * The circles were laid out for a desktop hero: spread across its width they
+ * are separate soft lights on a dark field, running in loose diagonals. A
+ * phone is a third as wide, and the same eight squeezed across it pile into
+ * one flat wash; shrunk to fit, they turn into rows of small blobs. Neither
+ * is the picture.
+ *
+ * So a narrow hero does not get its own layout. It is a window onto the
+ * middle of a field as wide as a small desktop's, with the lights a little
+ * smaller so that a few whole ones fit in view: the same diagonal of light,
+ * the same dark around it. From 900px up nothing changes.
  */
-const FULL_WIDTH = 900;
-const fit = (w: number) => Math.min(1, Math.max(0.5, w / FULL_WIDTH));
+const FIELD_WIDTH = 900;
+const fieldWidth = (w: number) => Math.max(w, FIELD_WIDTH);
+const fit = (w: number) => Math.min(1, Math.max(0.7, 0.7 + (0.3 * (w - 400)) / 500));
 
 // Falloff profiles depend only on circle, look and fit, so compute them once.
 const profiles = new Map<string, { extent: number; stops: [number, number][] }>();
@@ -89,9 +96,10 @@ function paint(canvas: HTMLCanvasElement, circles: Circle[], look: Look, w: numb
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   ctx.clearRect(0, 0, bw, bh);
   const k = fit(w);
+  const field = fieldWidth(w);
   for (const c of circles) {
     const { extent, stops } = profile(c, look, k);
-    const cx = w * BLEED + (c.x / 100) * w;
+    const cx = w * BLEED + (w - field) / 2 + (c.x / 100) * field;
     const cy = h * BLEED + (c.y / 100) * h;
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, extent);
     for (const [at, a] of stops) g.addColorStop(at, `rgba(${look.rgb},${a.toFixed(4)})`);

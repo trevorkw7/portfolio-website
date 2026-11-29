@@ -50,18 +50,28 @@ function blurredDisc(d: number, r: number, sigma: number): number {
   return (sum * (r / N) * ((2 * Math.PI) / N)) / (2 * Math.PI * sigma * sigma);
 }
 
-// Falloff profiles depend only on circle and look, so compute them once.
+/*
+ * The circles were sized for a desktop hero. On a phone the same eight, each
+ * wider than the screen, piled into one flat wash and the dark ground was
+ * gone. So they shrink with the hero's width, down to half size, and a phone
+ * gets the same picture as a desktop: separate soft lights on a dark field.
+ */
+const FULL_WIDTH = 900;
+const fit = (w: number) => Math.min(1, Math.max(0.5, w / FULL_WIDTH));
+
+// Falloff profiles depend only on circle, look and fit, so compute them once.
 const profiles = new Map<string, { extent: number; stops: [number, number][] }>();
-function profile(c: Circle, look: Look) {
-  const key = `${c.size}|${c.opacity}|${look.blur}|${look.gain}`;
+function profile(c: Circle, look: Look, k: number) {
+  const key = `${c.size}|${c.opacity}|${look.blur}|${look.gain}|${k.toFixed(2)}`;
   let p = profiles.get(key);
   if (!p) {
-    const r = c.size / 2;
-    const extent = r + 3 * look.blur;
+    const r = (c.size / 2) * k;
+    const sigma = look.blur * k;
+    const extent = r + 3 * sigma;
     const stops: [number, number][] = [];
-    for (let k = 0; k <= 12; k++) {
-      const d = (extent * k) / 12;
-      stops.push([k / 12, Math.min(1, c.opacity * look.gain) * blurredDisc(d, r, look.blur)]);
+    for (let i = 0; i <= 12; i++) {
+      const d = (extent * i) / 12;
+      stops.push([i / 12, Math.min(1, c.opacity * look.gain) * blurredDisc(d, r, sigma)]);
     }
     p = { extent, stops };
     profiles.set(key, p);
@@ -78,8 +88,9 @@ function paint(canvas: HTMLCanvasElement, circles: Circle[], look: Look, w: numb
   if (!ctx) return;
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   ctx.clearRect(0, 0, bw, bh);
+  const k = fit(w);
   for (const c of circles) {
-    const { extent, stops } = profile(c, look);
+    const { extent, stops } = profile(c, look, k);
     const cx = w * BLEED + (c.x / 100) * w;
     const cy = h * BLEED + (c.y / 100) * h;
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, extent);

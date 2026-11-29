@@ -47,25 +47,30 @@ export default function Home() {
           <h1 className="hero-in text-5xl md:text-6xl font-serif lowercase tracking-widest drop-shadow-lg">
             trevor kwan
           </h1>
-          <p className="fade-in mt-4 text-lg drop-shadow-sm" style={{ animationDelay: "0.2s" }}>
-            {/* The three words are the three places the site goes, the same as
-                the nav. Plain at rest; the rule appears on hover or focus. */}
-            <a href="#experience" className="hero-link" onClick={toSection("experience")}>
+          {/* The three words are the three places the site goes, the same as
+              the nav. Plain at rest; the rule appears on hover or focus. On a
+              phone they stand one to a line, with no dots between them. */}
+          <p
+            className="fade-in mt-5 sm:mt-4 text-[17px] sm:text-lg leading-8 sm:leading-7 drop-shadow-sm"
+            style={{ animationDelay: "0.2s" }}
+          >
+            <a href="#experience" className="hero-link block sm:inline" onClick={toSection("experience")}>
               software engineer
             </a>
-            {" · "}
-            <a href="#research" className="hero-link" onClick={toSection("research")}>
+            <span className="hidden sm:inline">{" · "}</span>
+            <a href="#research" className="hero-link block sm:inline" onClick={toSection("research")}>
               robotics researcher
             </a>
-            {" · "}
-            <a href="/photography/" className="hero-link">
+            <span className="hidden sm:inline">{" · "}</span>
+            <a href="/photography/" className="hero-link block sm:inline">
               photographer
             </a>
           </p>
+          {/* A utility, so on a phone it sits in the corner, out of the column. */}
           <button
             type="button"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="fade-in mt-2 text-sm cursor-pointer"
+            className="fade-in mt-2 text-sm cursor-pointer max-sm:absolute max-sm:top-5 max-sm:right-5 max-sm:mt-0 max-sm:opacity-70"
             style={{ animationDelay: "0.4s" }}
             aria-label="Switch between dark and light theme"
           >
@@ -89,7 +94,7 @@ export default function Home() {
           </button>
           <a
             href="/research/llm-robot-interface/"
-            className="fade-in mt-8 max-w-xs text-sm underline underline-offset-4 decoration-1 opacity-80 hover:opacity-100"
+            className="fade-in mt-10 sm:mt-8 max-w-[17rem] sm:max-w-xs text-[13px] sm:text-sm text-balance underline underline-offset-4 decoration-1 opacity-70 sm:opacity-80 hover:opacity-100"
             style={{ animationDelay: "0.6s" }}
           >
             new: a field study on how LLMs should control a robot arm

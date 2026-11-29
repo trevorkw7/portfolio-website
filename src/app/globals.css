@@ -125,8 +125,9 @@ html[data-theme="light"] .bokeh-set.is-dark {
 }
 
 /* The hero's three words are links. At rest they are plain text; a hairline
-   in the text's own colour appears on hover or keyboard focus. A touch screen
-   has no hover, so there the hairline is always present, faintly. */
+   in the text's own colour appears on hover or keyboard focus. On a touch
+   screen they stay plain: three faint rules stacked over the underlined
+   announcement read as a form, not a name. */
 .hero-link {
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
@@ -137,11 +138,6 @@ html[data-theme="light"] .bokeh-set.is-dark {
 .hero-link:hover,
 .hero-link:focus-visible {
   text-decoration-color: currentColor;
-}
-@media (hover: none) {
-  .hero-link {
-    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  }
 }
 
 /* Moving between sections. Going from one page of the site to another, the

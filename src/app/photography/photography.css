@@ -333,25 +333,12 @@ html:has(.pg-root) {
   border-top: 1px solid var(--pg-rule);
 }
 .pg-sheetrow {
-  position: relative;
-  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 8px 24px;
   padding: 16px 0;
   border-bottom: 1px solid #101828;
-}
-/* The light table under the strip being looked at: barely there. */
-.pg-sheetrow::before {
-  content: "";
-  position: absolute;
-  inset: 0 calc(var(--pg-pad) * -1);
-  z-index: -1;
-  background: radial-gradient(ellipse 70% 120% at 55% 50%, rgba(255, 255, 255, 0.05), transparent 75%);
-  opacity: 0;
-  transition: opacity 0.6s ease;
-  pointer-events: none;
 }
 .pg-sheet-title {
   display: flex;
@@ -369,7 +356,6 @@ html:has(.pg-root) {
   color: var(--pg-accent);
 }
 .pg-strip {
-  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -387,24 +373,8 @@ html:has(.pg-root) {
   border: 0;
   background: #070707;
   cursor: zoom-in;
-  position: relative;
-  isolation: isolate;
   outline-offset: 3px;
   transition: opacity 0.4s ease, filter 0.4s ease, transform 0.15s ease;
-}
-/* A frame that is looked at lights the sheet around it in its own colours:
-   a blurred copy of the picture sits behind it and shows in the gaps. */
-.pg-thumb::before {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  z-index: -1;
-  background-position: center;
-  background-size: cover;
-  filter: blur(16px) saturate(1.6) brightness(1.5);
-  opacity: 0;
-  transition: opacity 0.45s ease;
-  pointer-events: none;
 }
 .pg-thumb img {
   display: block;
@@ -504,6 +474,45 @@ html:has(.pg-root) {
   /* The contact sheet is lit by attention. The frame under the pointer
      glows; the light falls off along its strip and across the strips
      above and below; the rest of the sheet goes dark. */
+  /* All of it lives here, pointer devices only. On a phone the strips scroll
+     sideways under a finger, and the extra layers this needs made iOS clip
+     the frames while they moved. */
+  .pg-sheetrow {
+    position: relative;
+    isolation: isolate;
+  }
+  .pg-strip {
+    isolation: isolate;
+  }
+  .pg-thumb {
+    position: relative;
+    isolation: isolate;
+  }
+  /* The light table under the strip being looked at: barely there. */
+  .pg-sheetrow::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--pg-pad) * -1);
+    z-index: -1;
+    background: radial-gradient(ellipse 70% 120% at 55% 50%, rgba(255, 255, 255, 0.05), transparent 75%);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+  /* A frame that is looked at lights the sheet around it in its own colours:
+     a blurred copy of the picture sits behind it and shows in the gaps. */
+  .pg-thumb::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    z-index: -1;
+    background-position: center;
+    background-size: cover;
+    filter: blur(16px) saturate(1.6) brightness(1.5);
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    pointer-events: none;
+  }
   .pg-sheetrow:hover .pg-thumb::before {
     background-image: var(--g);
   }
@@ -705,6 +714,10 @@ html:has(.pg-root) {
     flex-basis: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
+    /* Sideways only. The padding leaves room for a focus ring inside the clip. */
+    overflow-y: hidden;
+    padding-block: 6px;
+    margin-block: -6px;
   }
   .pg-strip .pg-thumb {
     flex: none;
